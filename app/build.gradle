@@ -2,9 +2,9 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.takahide26.clipper'
  compileSdk 35
- defaultConfig { applicationId 'com.takahide26.clipper'; minSdk 29; targetSdk 34; versionCode 3; versionName '0.2.1' }
+ defaultConfig { applicationId 'com.takahide26.clipper'; minSdk 29; targetSdk 34; versionCode 4; versionName '0.3.0' }
  signingConfigs { debug { storeFile file(System.getenv('CLIPPER_KEYSTORE') ?: System.getProperty('user.home') + '/.android/debug.keystore'); storePassword System.getenv('CLIPPER_STORE_PASSWORD') ?: 'android'; keyAlias System.getenv('CLIPPER_KEY_ALIAS') ?: 'androiddebugkey'; keyPassword System.getenv('CLIPPER_KEY_PASSWORD') ?: 'android' } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation 'androidx.media3:media3-exoplayer:1.5.1'; implementation 'androidx.media3:media3-ui:1.5.1'; implementation 'androidx.media3:media3-transformer:1.5.1'; implementation 'androidx.media3:media3-effect:1.5.1' }
+dependencies { implementation 'androidx.core:core:1.13.1'; implementation 'androidx.media3:media3-exoplayer:1.5.1'; implementation 'androidx.media3:media3-ui:1.5.1'; implementation 'androidx.media3:media3-transformer:1.5.1'; implementation 'androidx.media3:media3-effect:1.5.1' }
 
