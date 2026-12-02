@@ -23,7 +23,11 @@ jobs:
         run: |
           test -n "$KEY" || { echo "Missing CLIPPER_KEYSTORE_BASE64 secret"; exit 1; }
           printf '%s' "$KEY" | base64 -d > "$RUNNER_TEMP/clipper.jks"
-      - run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK and CMake
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
       - run: gradle :app:assembleDebug --stacktrace
         env:
           CLIPPER_KEYSTORE: ${{ runner.temp }}/clipper.jks
