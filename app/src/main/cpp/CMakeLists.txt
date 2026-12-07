@@ -14,6 +14,16 @@ set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 if(ANDROID_ABI STREQUAL "arm64-v8a")
   set(GGML_VULKAN ON CACHE BOOL "" FORCE)
+  # Supply matching Vulkan C and C++ headers for the Android cross-build.
+  FetchContent_Declare(clipper_vulkan_headers
+    GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
+    GIT_TAG v1.3.296 GIT_SHALLOW TRUE)
+  FetchContent_GetProperties(clipper_vulkan_headers)
+  if(NOT clipper_vulkan_headers_POPULATED)
+    FetchContent_Populate(clipper_vulkan_headers)
+  endif()
+  set(Vulkan_INCLUDE_DIR "${clipper_vulkan_headers_SOURCE_DIR}/include" CACHE PATH "Vulkan headers" FORCE)
+  include_directories(BEFORE "${Vulkan_INCLUDE_DIR}")
 else()
   set(GGML_VULKAN OFF CACHE BOOL "" FORCE)
 endif()
