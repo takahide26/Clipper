@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(clipper_whisper)
 include(FetchContent)
+# APK uses assembleDebug for persistent signing; optimize native inference anyway.
+foreach(lang C CXX)
+  string(APPEND CMAKE_${lang}_FLAGS_DEBUG " -O3")
+endforeach()
 set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
