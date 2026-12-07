@@ -5,6 +5,7 @@ import yt_dlp
 def download(url, directory, callback):
     limit = 2 * 1024**3
     base = dict(noplaylist=True, quiet=True, socket_timeout=25, retries=2, cachedir=False)
+    callback.stage("Resolving video")
     with yt_dlp.YoutubeDL(dict(base, skip_download=True)) as dl:
         meta = dl.extract_info(url, download=False)
     formats = [f for f in meta.get("formats", []) if f.get("url") and not f.get("has_drm")]
@@ -38,7 +39,10 @@ def download(url, directory, callback):
                     total=info.get("total_bytes") or info.get("total_bytes_estimate") or 0
                     now=time.monotonic()
                     if now-last>.25 or info.get("status")=="finished":
-                        callback.update(min(99,int((index+min(1,done/total))*100/len(plan))) if total else -1)
+                        stage = "Downloading audio" if name == "audio.m4a" else "Downloading video"
+                        pct = min(100,int(done*100/total)) if total else -1
+                        eta = info.get("eta")
+                        callback.transfer(stage,pct,int(done),int(total),float(info.get("speed") or 0),int(eta) if eta is not None else -1)
                         last=now
                 path=os.path.join(directory,name)
                 opts=dict(base, format=str(fmt["format_id"]), outtmpl=path, progress_hooks=[progress], max_filesize=limit-used, fixup="never", postprocessors=[])
@@ -46,7 +50,7 @@ def download(url, directory, callback):
                 if not os.path.isfile(path): raise RuntimeError("Stream file missing")
                 used+=os.path.getsize(path)
                 if used>limit: raise RuntimeError("Video exceeds 2 GB")
-            callback.update(99)
+            callback.stage("Preparing downloaded streams")
             return os.path.join(directory,"video.mp4")
         except Exception as exc:
             if callback.stopped(): raise RuntimeError("Cancelled") from exc
