@@ -124,6 +124,16 @@ public class MainActivity extends Activity {
   public boolean stopped(){return cancelled.get()||isDestroyed();}
   public void update(int pct){runOnUiThread(()->{if(stopped())return;sheet.setIndeterminate(pct<0);if(pct>=0)sheet.setProgress(pct);report("Downloading video",pct);});}
  }
+ void muxImported(File video,File audio,File output,ImportProgress progress)throws IOException{
+  android.media.MediaMuxer mux=new android.media.MediaMuxer(output.getAbsolutePath(),android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+  MediaExtractor[] inputs={new MediaExtractor(),new MediaExtractor()};boolean started=false;
+  try{int[] tracks=new int[2];File[] files={video,audio};String[] types={"video/","audio/"};
+   for(int j=0;j<2;j++){inputs[j].setDataSource(files[j].getAbsolutePath());int found=-1;for(int i=0;i<inputs[j].getTrackCount();i++){MediaFormat f=inputs[j].getTrackFormat(i);String mime=f.getString(MediaFormat.KEY_MIME);if(mime!=null&&mime.startsWith(types[j])){found=i;tracks[j]=mux.addTrack(f);break;}}if(found<0)throw new IOException("Missing "+types[j]+" track");inputs[j].selectTrack(found);}
+   mux.start();started=true;java.nio.ByteBuffer buffer=java.nio.ByteBuffer.allocateDirect(16*1024*1024);android.media.MediaCodec.BufferInfo info=new android.media.MediaCodec.BufferInfo();
+   while(true){if(progress.stopped())throw new IOException("Cancelled");long a=inputs[0].getSampleTime(),b=inputs[1].getSampleTime();if(a<0&&b<0)break;int j=a<0?1:b<0?0:a<=b?0:1;MediaExtractor ex=inputs[j];buffer.clear();int n=ex.readSampleData(buffer,0);if(n<0)throw new IOException("Incomplete stream");info.set(0,n,ex.getSampleTime(),(ex.getSampleFlags()&MediaExtractor.SAMPLE_FLAG_SYNC)!=0?android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME:0);mux.writeSampleData(tracks[j],buffer,info);ex.advance();}
+   mux.stop();started=false;
+  }finally{for(MediaExtractor ex:inputs)ex.release();if(started)try{mux.stop();}catch(Exception ignored){}mux.release();}
+ }
  void downloadPage(String link){
   lock(true);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);report("Resolving video",-1);
   java.util.concurrent.atomic.AtomicBoolean cancel=new java.util.concurrent.atomic.AtomicBoolean();DownloadSheet dialog=new DownloadSheet();dialog.setTitle("Importing video");dialog.setMax(100);dialog.setIndeterminate(true);dialog.setCancelable(false);dialog.setButton(DialogInterface.BUTTON_NEGATIVE,"Cancel",(d,w)->cancel.set(true));dialog.show();
@@ -132,7 +142,7 @@ public class MainActivity extends Activity {
    if(!com.chaquo.python.Python.isStarted())com.chaquo.python.Python.start(new com.chaquo.python.android.AndroidPlatform(getApplicationContext()));
    ImportProgress progress=new ImportProgress(cancel,dialog);
    String path=com.chaquo.python.Python.getInstance().getModule("clipper_import").callAttr("download",link,dir.getAbsolutePath(),progress).toJava(String.class);
-   if(progress.stopped())throw new IOException("Cancelled");File downloaded=new File(path);
+   if(progress.stopped())throw new IOException("Cancelled");File downloaded=new File(path);File audioFile=new File(dir,"audio.m4a");if(audioFile.isFile()){File merged=new File(dir,"merged.mp4");muxImported(downloaded,audioFile,merged,progress);downloaded=merged;}
    MediaExtractor ex=new MediaExtractor();try{ex.setDataSource(downloaded.getAbsolutePath());boolean audio=false,video=false;for(int i=0;i<ex.getTrackCount();i++){String mime=ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME);audio|=mime.startsWith("audio/");video|=mime.startsWith("video/");}if(!audio||!video)throw new IOException("Source needs video and audio");}finally{ex.release();}
    ready=File.createTempFile("source-",".mp4",getCacheDir());if(!downloaded.renameTo(ready))throw new IOException("Cannot move downloaded video");final File result=ready;
    runOnUiThread(()->{if(isDestroyed()||cancel.get()){result.delete();if(!isDestroyed()){dialog.dismiss();lock(false);status.setText("Import cancelled");}return;}dialog.dismiss();clearImportedSource();source=Uri.fromFile(result);displayed.clear();displayedSource=null;results.removeAllViews();lock(false);analyze();});
