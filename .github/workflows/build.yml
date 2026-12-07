@@ -46,15 +46,15 @@ jobs:
           CLIPPER_STORE_PASSWORD: ${{ secrets.CLIPPER_STORE_PASSWORD }}
           CLIPPER_KEY_ALIAS: ${{ secrets.CLIPPER_KEY_ALIAS }}
           CLIPPER_KEY_PASSWORD: ${{ secrets.CLIPPER_KEY_PASSWORD }}
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Clipper-v0.6.1-code17.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Clipper-v0.6.2-code18.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Clipper-APK
-          path: Clipper-v0.6.1-code17.apk
+          path: Clipper-v0.6.2-code18.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: alpha-${{ github.run_number }}
           name: Clipper Alpha ${{ github.run_number }}
           prerelease: true
-          files: Clipper-v0.6.1-code17.apk
+          files: Clipper-v0.6.2-code18.apk
 
